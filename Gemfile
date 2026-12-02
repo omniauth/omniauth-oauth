@@ -18,10 +18,10 @@ if RUBY_VERSION >= "3.3"
   gem "mutant-rspec", "~> 0.17.1", :require => false, :platforms => :mri
 end
 
-# Duel requires Ruby 3.4 or later. StackProf, for profiles of regressions,
+# Duel requires Ruby 3.3 or later. StackProf, for profiles of regressions,
 # runs on CRuby only.
-if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")
-  gem "duel", ">= 0.3.0"
+if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.3")
+  gem "duel", ">= 0.3.2"
   gem "stackprof", :platforms => :mri
 end
 
