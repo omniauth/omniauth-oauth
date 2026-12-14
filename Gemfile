@@ -21,7 +21,7 @@ end
 # Duel requires Ruby 3.3 or later. StackProf, for profiles of regressions,
 # runs on CRuby only.
 if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.3")
-  gem "duel", ">= 0.3.2"
+  gem "duel", ">= 0.4.0"
   gem "stackprof", :platforms => :mri
 end
 
