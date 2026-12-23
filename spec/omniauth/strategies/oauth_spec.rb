@@ -371,4 +371,26 @@ describe "OmniAuth::Strategies::OAuth" do
       expect(last_request.env["omniauth.error.type"]).to eq(:session_expired)
     end
   end
+
+  describe "a successful response without a token" do
+    ["", "oauth_problem=token_rejected", "oauth_token=&oauth_token_secret="].each do |body|
+      context body.inspect do
+        it "fails the request phase with :invalid_credentials" do
+          stub_request(:post, "https://api.example.org/oauth/request_token").to_return(:body => body)
+          post "/auth/example.org"
+          expect(last_request.env["omniauth.error.type"]).to eq(:invalid_credentials)
+          expect(last_request.env["omniauth.error"]).to be_an(OAuth::Error).and have_attributes(:message => "The provider's response has no token")
+          expect(session).not_to have_key("oauth")
+        end
+
+        it "fails the callback phase with :invalid_credentials" do
+          stub_request(:post, "https://api.example.org/oauth/access_token").to_return(:body => body)
+          get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => {"oauth" => {"example.org" => {"callback_confirmed" => true, "request_token" => "yourtoken", "request_secret" => "yoursecret"}}}
+          expect(last_request.env["omniauth.error.type"]).to eq(:invalid_credentials)
+          expect(last_request.env["omniauth.error"]).to be_an(OAuth::Error).and have_attributes(:message => "The provider's response has no token")
+          expect(last_request.env).not_to have_key("omniauth.auth")
+        end
+      end
+    end
+  end
 end

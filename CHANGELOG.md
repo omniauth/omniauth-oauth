@@ -11,6 +11,12 @@ Dates are when each version was published to RubyGems.org.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fail with `:invalid_credentials` when the provider's successful response
+  has no token. The request phase redirected without a URL, and the
+  callback phase signed the user in without a token.
+
 ## [1.3.0] - 2026-10-22
 
 ### Added

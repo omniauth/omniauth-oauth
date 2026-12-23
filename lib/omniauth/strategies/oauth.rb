@@ -28,6 +28,8 @@ module OmniAuth
 
       def request_phase
         request_token = consumer.get_request_token({:oauth_callback => callback_url}, options.request_params)
+        return fail_without_token unless token?(request_token)
+
         session["oauth"] ||= {}
         session.fetch("oauth")[name.to_s] = {"callback_confirmed" => request_token.callback_confirmed?, "request_token" => request_token.token, "request_secret" => request_token.secret}
 
@@ -48,6 +50,8 @@ module OmniAuth
 
         request_token = ::OAuth::RequestToken.new(consumer, provider_session.delete("request_token"), provider_session.delete("request_secret"))
         @access_token = request_token.get_access_token(access_token_options(provider_session))
+        return fail_without_token unless token?(access_token)
+
         super
       rescue ::Timeout::Error => e
         fail!(:timeout, e)
@@ -75,6 +79,18 @@ module OmniAuth
 
       extra do
         {"access_token" => access_token}
+      end
+
+    private
+
+      # Whether the provider's response had a token. Some providers report
+      # errors with a 200 response, which has none.
+      def token?(token)
+        !token.token.to_s.empty?
+      end
+
+      def fail_without_token
+        fail!(:invalid_credentials, ::OAuth::Error.new("The provider's response has no token"))
       end
     end
   end
