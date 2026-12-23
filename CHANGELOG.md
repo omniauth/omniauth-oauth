@@ -11,6 +11,12 @@ Dates are when each version was published to RubyGems.org.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fail with `:session_expired` when a callback is requested again, such as
+  by reloading the page, instead of sending the provider an access token
+  request without a request token.
+
 ## [1.3.0] - 2026-10-22
 
 ### Added

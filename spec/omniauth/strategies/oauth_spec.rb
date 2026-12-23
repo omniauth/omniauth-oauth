@@ -110,6 +110,7 @@ describe "OmniAuth::Strategies::OAuth" do
       before do
         stub_request(:post, "https://api.example.org/oauth/access_token").
           to_raise(Net::HTTPFatalError.new('502 "Bad Gateway"', nil))
+        post "/auth/example.org"
         get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => {"oauth" => {"example.org" => {"callback_confirmed" => true, "request_token" => "yourtoken", "request_secret" => "yoursecret"}}}
       end
 
@@ -123,6 +124,7 @@ describe "OmniAuth::Strategies::OAuth" do
       before do
         stub_request(:post, "https://api.example.org/oauth/access_token").
           to_raise(OpenSSL::SSL::SSLError.new("SSL_connect returned=1 errno=0 state=SSLv3 read server certificate B: certificate verify failed"))
+        post "/auth/example.org"
         get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => {"oauth" => {"example.org" => {"callback_confirmed" => true, "request_token" => "yourtoken", "request_secret" => "yoursecret"}}}
       end
 
@@ -369,6 +371,21 @@ describe "OmniAuth::Strategies::OAuth" do
       get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => confirmed_session("other")
       expect(last_request.env["omniauth.error"]).to be_a(OmniAuth::NoSessionError)
       expect(last_request.env["omniauth.error.type"]).to eq(:session_expired)
+    end
+  end
+
+  describe "/auth/{name}/callback when it's requested again" do
+    before do
+      stub_request(:post, "https://api.example.org/oauth/access_token").
+        to_return(:body => "oauth_token=yourtoken&oauth_token_secret=yoursecret")
+      get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => {"oauth" => {"example.org" => {"callback_confirmed" => true, "request_token" => "yourtoken", "request_secret" => "yoursecret"}}}
+      get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}
+    end
+
+    it "fails with :session_expired without another access token request" do
+      expect(last_request.env["omniauth.error"]).to be_a(OmniAuth::NoSessionError)
+      expect(last_request.env["omniauth.error.type"]).to eq(:session_expired)
+      expect(WebMock).to have_requested(:post, "https://api.example.org/oauth/access_token").once
     end
   end
 end
