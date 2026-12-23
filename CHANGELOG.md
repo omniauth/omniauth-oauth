@@ -11,6 +11,13 @@ Dates are when each version was published to RubyGems.org.
 
 ## [Unreleased]
 
+### Fixed
+
+- Apply the `open_timeout` and `read_timeout` options to requests to
+  absolute URLs too, such as a `request_token_url` or an
+  `access_token_url` in `client_options`, which used the oauth gem's
+  default of 60 seconds. Timeouts in `client_options` still apply to them.
+
 ## [1.3.0] - 2026-10-22
 
 ### Added
