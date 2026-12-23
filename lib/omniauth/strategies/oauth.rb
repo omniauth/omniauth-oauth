@@ -44,7 +44,7 @@ module OmniAuth
 
       def callback_phase
         provider_session = (session["oauth"] || {})[name.to_s]
-        raise(NoSessionError, "Session Expired") unless provider_session
+        raise(NoSessionError, "Session Expired") unless provider_session&.key?("request_token")
 
         request_token = ::OAuth::RequestToken.new(consumer, provider_session.delete("request_token"), provider_session.delete("request_secret"))
         @access_token = request_token.get_access_token(access_token_options(provider_session))
