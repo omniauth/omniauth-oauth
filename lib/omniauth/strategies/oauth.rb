@@ -18,7 +18,7 @@ module OmniAuth
       attr_reader :access_token
 
       def consumer
-        consumer = ::OAuth::Consumer.new(options.consumer_key, options.consumer_secret, options.client_options)
+        consumer = ::OAuth::Consumer.new(options.consumer_key, options.consumer_secret, timeouts.merge(options.client_options))
         open_timeout = options.open_timeout
         read_timeout = options.read_timeout
         consumer.http.open_timeout = open_timeout if open_timeout
@@ -75,6 +75,17 @@ module OmniAuth
 
       extra do
         {"access_token" => access_token}
+      end
+
+    private
+
+      # The consumer makes another Net::HTTP for each absolute URL, such as a
+      # request_token_url, so the timeouts have to be in its options too. Its
+      # timeout option sets both timeouts, unless open_timeout is also set.
+      def timeouts
+        return {} if options.client_options.key?(:timeout)
+
+        {:timeout => options.read_timeout, :open_timeout => options.open_timeout || 60}
       end
     end
   end

@@ -197,6 +197,36 @@ describe "OmniAuth::Strategies::OAuth" do
     end
   end
 
+  describe "#consumer's timeouts" do
+    def timeouts(options, client_options = {})
+      stub_request(:post, "https://auth.example.net/request").
+        to_return(:body => "oauth_token=yourtoken&oauth_token_secret=yoursecret")
+      client_options = {:site => "https://api.example.org", :request_token_url => "https://auth.example.net/request"}.merge(client_options)
+      consumer = MyOAuthProvider.new(nil, "abc", "def", options.merge(:client_options => client_options)).consumer
+      site = consumer.http
+      consumer.get_request_token
+      [site, consumer.http].map { |http| [http.address, http.open_timeout, http.read_timeout] }
+    end
+
+    it "are the options for the site and for absolute URLs" do
+      expect(timeouts(:open_timeout => 5, :read_timeout => 10)).to eq([["api.example.org", 5, 10], ["auth.example.net", 5, 10]])
+    end
+
+    it "are 60 seconds for options that are nil" do
+      expect(timeouts(:open_timeout => nil, :read_timeout => 10)).to eq([["api.example.org", 60, 10], ["auth.example.net", 60, 10]])
+      expect(timeouts(:open_timeout => 5, :read_timeout => nil)).to eq([["api.example.org", 5, 60], ["auth.example.net", 5, 60]])
+    end
+
+    it "are the timeout in client_options for absolute URLs" do
+      expect(timeouts({:open_timeout => 5, :read_timeout => 10}, :timeout => 7)).to eq([["api.example.org", 5, 10], ["auth.example.net", 7, 7]])
+      expect(timeouts({:open_timeout => 5, :read_timeout => 10}, "timeout" => 7)).to eq([["api.example.org", 5, 10], ["auth.example.net", 7, 7]])
+    end
+
+    it "include the open_timeout in client_options for absolute URLs" do
+      expect(timeouts({:open_timeout => 5, :read_timeout => 10}, :open_timeout => 7)).to eq([["api.example.org", 5, 10], ["auth.example.net", 7, 10]])
+    end
+  end
+
   describe "/auth/{name} when the provider doesn't confirm the callback" do
     before do
       stub_request(:post, "https://api.example.org/oauth/request_token").
