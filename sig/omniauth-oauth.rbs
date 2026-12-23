@@ -53,6 +53,12 @@ module OmniAuth
       # The verifier when the provider confirmed the callback URL (OAuth
       # 1.0a), or the callback URL when it didn't (OAuth 1.0).
       def access_token_options: (Hash[String, untyped] provider_session) -> ({ oauth_verifier: String? } | { oauth_callback: String })
+
+      private
+
+      # Re-raises an error from the app the callback phase called, and
+      # reports any other as an authentication failure.
+      def fail_unless_app_error: (Symbol type, Exception error) -> rack_response
     end
   end
 end

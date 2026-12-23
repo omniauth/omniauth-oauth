@@ -371,4 +371,38 @@ describe "OmniAuth::Strategies::OAuth" do
       expect(last_request.env["omniauth.error.type"]).to eq(:session_expired)
     end
   end
+
+  describe "/auth/{name}/callback when the app raises an error" do
+    def app
+      error = app_error
+      Rack::Builder.new do
+        use OmniAuth::Test::PhonySession
+        use(OmniAuth::Builder) { provider MyOAuthProvider, "abc", "def", :client_options => {:site => "https://api.example.org"}, :name => "example.org" }
+        run lambda { |_env| raise(error) }
+      end.to_app
+    end
+
+    before do
+      stub_request(:post, "https://api.example.org/oauth/access_token").
+        to_return(:body => "oauth_token=yourtoken&oauth_token_secret=yoursecret")
+    end
+
+    [
+      Timeout::Error.new("app"),
+      Net::HTTPFatalError.new("app", nil),
+      OpenSSL::SSL::SSLError.new("app"),
+      OAuth::Unauthorized.new,
+      OmniAuth::NoSessionError.new("app"),
+    ].each do |error|
+      context "a #{error.class}" do
+        let(:app_error) { error }
+
+        it "re-raises it instead of reporting an authentication failure" do
+          expect do
+            get "/auth/example.org/callback", {:oauth_verifier => "dudeman"}, "rack.session" => {"oauth" => {"example.org" => {"callback_confirmed" => true, "request_token" => "yourtoken", "request_secret" => "yoursecret"}}}
+          end.to raise_error(error)
+        end
+      end
+    end
+  end
 end

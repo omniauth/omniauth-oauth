@@ -11,6 +11,13 @@ Dates are when each version was published to RubyGems.org.
 
 ## [Unreleased]
 
+### Fixed
+
+- Re-raise the app's own timeout, SSL, HTTP, `OAuth::Unauthorized`, and
+  `OmniAuth::NoSessionError` errors in the callback phase, as OmniAuth does
+  with any other error from the app, instead of reporting them as
+  authentication failures.
+
 ## [1.3.0] - 2026-10-22
 
 ### Added

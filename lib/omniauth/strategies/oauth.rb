@@ -50,13 +50,13 @@ module OmniAuth
         @access_token = request_token.get_access_token(access_token_options(provider_session))
         super
       rescue ::Timeout::Error => e
-        fail!(:timeout, e)
+        fail_unless_app_error(:timeout, e)
       rescue ::Net::HTTPFatalError, ::OpenSSL::SSL::SSLError => e
-        fail!(:service_unavailable, e)
+        fail_unless_app_error(:service_unavailable, e)
       rescue ::OAuth::Unauthorized => e
-        fail!(:invalid_credentials, e)
+        fail_unless_app_error(:invalid_credentials, e)
       rescue ::OmniAuth::NoSessionError => e
-        fail!(:session_expired, e)
+        fail_unless_app_error(:session_expired, e)
       end
 
       # The verifier when the provider confirmed the callback URL (OAuth
@@ -75,6 +75,16 @@ module OmniAuth
 
       extra do
         {"access_token" => access_token}
+      end
+
+    private
+
+      # The callback phase calls the app, whose own errors aren't
+      # authentication failures: OmniAuth marks them and re-raises them.
+      def fail_unless_app_error(type, error)
+        raise if env.key?("omniauth.error.app")
+
+        fail!(type, error)
       end
     end
   end
